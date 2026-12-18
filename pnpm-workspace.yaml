@@ -1,0 +1,5 @@
+allowBuilds:
+  esbuild: true
+minimumReleaseAgeExclude:
+  - '@future-agi/omega-core@1.4.2'
+  - '@future-agi/omega-memory@1.4.2'
