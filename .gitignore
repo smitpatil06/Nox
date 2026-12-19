@@ -4,4 +4,5 @@
 !.omega/framework/
 node_modules/
 dist/
+/runs/
 .env
