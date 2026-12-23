@@ -1,0 +1,192 @@
+{
+  "id": "integration_1798046571",
+  "state": "COMPLETED",
+  "startedAt": "2026-12-23T17:22:54.609Z",
+  "completedAt": "2026-12-23T17:23:01.476Z",
+  "elapsedMs": 6867,
+  "repositoryId": "24d3950df9a2ece25fd4d341ca652d54dc66cd2a540f6363385f2199c1d9ec64",
+  "knownGood": "df0755f3a8d68c357cd6fa0f36ebde8403a6f10b",
+  "knownBad": "de8dc223b849927cfe22ecf2d1abf05714a64968",
+  "investigation": {
+    "status": "supported",
+    "lastGood": "671bcdb4cc26758bc70f41b36a2662666e57d648",
+    "firstBad": "0dc061f22cebb98deb861686014572cfb34715bb"
+  },
+  "probeExecutions": 7,
+  "investigationTimeline": [
+    {
+      "utc": "2026-12-23T17:22:55.276Z",
+      "kind": "started"
+    },
+    {
+      "utc": "2026-12-23T17:22:55.348Z",
+      "kind": "scouted"
+    },
+    {
+      "utc": "2026-12-23T17:22:55.372Z",
+      "kind": "launch",
+      "sha": "df0755f3a8d68c357cd6fa0f36ebde8403a6f10b",
+      "slot": 1,
+      "attempt": 1
+    },
+    {
+      "utc": "2026-12-23T17:22:55.491Z",
+      "kind": "observed",
+      "sha": "df0755f3a8d68c357cd6fa0f36ebde8403a6f10b",
+      "slot": 1,
+      "attempt": 1,
+      "outcome": "pass"
+    },
+    {
+      "utc": "2026-12-23T17:22:55.513Z",
+      "kind": "launch",
+      "sha": "df0755f3a8d68c357cd6fa0f36ebde8403a6f10b",
+      "slot": 2,
+      "attempt": 1
+    },
+    {
+      "utc": "2026-12-23T17:22:55.637Z",
+      "kind": "observed",
+      "sha": "df0755f3a8d68c357cd6fa0f36ebde8403a6f10b",
+      "slot": 2,
+      "attempt": 1,
+      "outcome": "pass"
+    },
+    {
+      "utc": "2026-12-23T17:22:55.660Z",
+      "kind": "launch",
+      "sha": "de8dc223b849927cfe22ecf2d1abf05714a64968",
+      "slot": 1,
+      "attempt": 1
+    },
+    {
+      "utc": "2026-12-23T17:22:55.779Z",
+      "kind": "observed",
+      "sha": "de8dc223b849927cfe22ecf2d1abf05714a64968",
+      "slot": 1,
+      "attempt": 1,
+      "outcome": "double(4): expected 8 got 12"
+    },
+    {
+      "utc": "2026-12-23T17:22:55.802Z",
+      "kind": "launch",
+      "sha": "de8dc223b849927cfe22ecf2d1abf05714a64968",
+      "slot": 2,
+      "attempt": 1
+    },
+    {
+      "utc": "2026-12-23T17:22:55.925Z",
+      "kind": "observed",
+      "sha": "de8dc223b849927cfe22ecf2d1abf05714a64968",
+      "slot": 2,
+      "attempt": 1,
+      "outcome": "double(4): expected 8 got 12"
+    },
+    {
+      "utc": "2026-12-23T17:22:55.949Z",
+      "kind": "launch",
+      "sha": "671bcdb4cc26758bc70f41b36a2662666e57d648",
+      "slot": 1,
+      "attempt": 1
+    },
+    {
+      "utc": "2026-12-23T17:22:56.064Z",
+      "kind": "observed",
+      "sha": "671bcdb4cc26758bc70f41b36a2662666e57d648",
+      "slot": 1,
+      "attempt": 1,
+      "outcome": "pass"
+    },
+    {
+      "utc": "2026-12-23T17:22:56.086Z",
+      "kind": "launch",
+      "sha": "17238ce304ac9b11ccb7a0a3a3fa48f460607d22",
+      "slot": 1,
+      "attempt": 1
+    },
+    {
+      "utc": "2026-12-23T17:22:56.205Z",
+      "kind": "observed",
+      "sha": "17238ce304ac9b11ccb7a0a3a3fa48f460607d22",
+      "slot": 1,
+      "attempt": 1,
+      "outcome": "double(4): expected 8 got 12"
+    },
+    {
+      "utc": "2026-12-23T17:22:56.228Z",
+      "kind": "launch",
+      "sha": "0dc061f22cebb98deb861686014572cfb34715bb",
+      "slot": 1,
+      "attempt": 1
+    },
+    {
+      "utc": "2026-12-23T17:22:56.343Z",
+      "kind": "observed",
+      "sha": "0dc061f22cebb98deb861686014572cfb34715bb",
+      "slot": 1,
+      "attempt": 1,
+      "outcome": "double(4): expected 8 got 12"
+    },
+    {
+      "utc": "2026-12-23T17:22:56.366Z",
+      "kind": "decision"
+    }
+  ],
+  "workflowTimeline": [
+    {
+      "utc": "2026-12-23T17:22:54.811Z",
+      "kind": "PENDING"
+    },
+    {
+      "utc": "2026-12-23T17:22:54.860Z",
+      "kind": "INVESTIGATING"
+    },
+    {
+      "utc": "2026-12-23T17:22:56.398Z",
+      "kind": "INVESTIGATED"
+    },
+    {
+      "utc": "2026-12-23T17:22:56.416Z",
+      "kind": "DIAGNOSING"
+    },
+    {
+      "utc": "2026-12-23T17:22:56.425Z",
+      "kind": "diagnosis_attempt",
+      "attempt": 1
+    },
+    {
+      "utc": "2026-12-23T17:23:01.424Z",
+      "kind": "diagnosis_saved"
+    },
+    {
+      "utc": "2026-12-23T17:23:01.468Z",
+      "kind": "REPORTING"
+    },
+    {
+      "utc": "2026-12-23T17:23:01.476Z",
+      "kind": "COMPLETED"
+    }
+  ],
+  "diagnosis": {
+    "status": "fresh-live",
+    "reused": false,
+    "digest": "cf83e8c34ac9a2c60f19ae30cf6069f2bea6d93881af8dd382a3a5d4ef0eef80",
+    "model": "ollama/qwen2.5-coder:3b",
+    "inference": "live",
+    "generatedAt": "2026-12-23T17:23:01.424Z",
+    "rootCauseHypothesis": "The change in the function definition from `n => n * 2` to `n => n * 3` in the `double.mjs` file caused the function to return incorrect results, resulting in the observed behavior of `12` for the input `4`.",
+    "supportingEvidenceIds": [
+      "OBS-LAST-GOOD",
+      "OBS-FIRST-BAD",
+      "DIFF-01"
+    ],
+    "recommendedRepair": "Roll back the change to the `double.mjs` file to revert the function definition back to `n => n * 2`.",
+    "decision": "repair"
+  },
+  "limitations": [
+    "Trusted synthetic double.mjs target only; boundary assumes a monotone symptom.",
+    "Scout and Investigator use scripted providers. Probe counts include saved observations only.",
+    "Elapsed wall time includes interruptions; it is not active inference time."
+  ],
+  "humanAction": "Verify the hypothesis against the measured boundary before making any changes."
+}

@@ -1,0 +1,42 @@
+{
+  "status": "diagnosed",
+  "schemaVersion": "nox-diagnosis/v1",
+  "promptVersion": "nox-diagnosis-prompt/v1",
+  "evidenceFingerprint": "303e40eecd60aa0d4ac8fc81192819e444eaf3a9ef7e7f785111723a225c4de3",
+  "contentDigest": "6d142879d16fd0032b4a44a49bc4529161d878864077b1a7b6cc2ca18a8bac52",
+  "inference": "live",
+  "runId": "integration_1798046571",
+  "lastGood": "671bcdb4cc26758bc70f41b36a2662666e57d648",
+  "firstBad": "0dc061f22cebb98deb861686014572cfb34715bb",
+  "expectedBehavior": "double(4) should return 8.",
+  "observedBehavior": "lastGood passed the probe; firstBad produced: double(4): expected 8 got 12",
+  "providerId": "ollama/qwen2.5-coder:3b",
+  "modelId": "ollama/qwen2.5-coder:3b",
+  "generatedAt": "2026-12-23T17:23:01.424Z",
+  "rootCauseHypothesis": "The change in the function definition from `n => n * 2` to `n => n * 3` in the `double.mjs` file caused the function to return incorrect results, resulting in the observed behavior of `12` for the input `4`.",
+  "supportingEvidenceIds": [
+    "OBS-LAST-GOOD",
+    "OBS-FIRST-BAD",
+    "DIFF-01"
+  ],
+  "repairRecommendation": "Roll back the change to the `double.mjs` file to revert the function definition back to `n => n * 2`.",
+  "decision": "repair",
+  "diff": "diff --git a/double.mjs b/double.mjs\nindex b4424a8..25dd437 100644\n--- a/double.mjs\n+++ b/double.mjs\n@@ -1 +1 @@\n-export const double = n => n * 2;\n+export const double = n => n * 3;",
+  "evidence": [
+    {
+      "id": "OBS-LAST-GOOD",
+      "kind": "observation",
+      "summary": "Verified probe passed on the measured lastGood commit."
+    },
+    {
+      "id": "OBS-FIRST-BAD",
+      "kind": "observation",
+      "summary": "Verified probe failed on the measured firstBad commit: double(4): expected 8 got 12"
+    },
+    {
+      "id": "DIFF-01",
+      "kind": "diff-hunk",
+      "summary": "@@ -1 +1 @@\n-export const double = n => n * 2;\n+export const double = n => n * 3;"
+    }
+  ]
+}
