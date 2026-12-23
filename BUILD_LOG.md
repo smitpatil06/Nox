@@ -1,5 +1,24 @@
 # Nox v0.1 build log
 
+## Phase 7 — verified live recovery release evidence
+
+- Earlier Tirion-environment live verification was blocked because `ollama list` could not connect to an Ollama server. No offline inference was substituted. Fedora later confirmed Ollama and `qwen2.5-coder:3b` available.
+- The host initially exposed a harness expectation mismatch: the configured model name `qwen2.5-coder:3b` is persisted as provider-qualified `ollama/qwen2.5-coder:3b`. The harness was corrected to check provider and model identities strictly.
+- A subsequent live response cited `DIFF-01` alone. The v0.1 evidence contract allows valid, nonempty, unique references to any supplied evidence; it does not require a category. The harness now validates both boundary-observation evidence records, the actual adjacent diff/hunks, evidence metadata, and all returned reference membership/uniqueness without fabricating citations. A valid diff-only citation remains acceptable.
+- Final requested checks on the harness changes: `pnpm typecheck` passed; `pnpm test` passed 46/46 (0 failed). No live harness was run inside Tirion.
+- Fedora host execution for run `live_recovery_6a82721d-f372-43b8-b5de-0da9a159cc1b` tested source commit `b93de5e6ecfa0096414f38d261dfdd537f9a2492`. The host log reports PASS/exit 0, direct owned-child `SIGKILL`, five saved observations before termination, seven after recovery, seven distinct completed SHA/slot pairs, zero duplicate pairs, `fresh-live` diagnosis using `ollama/qwen2.5-coder:3b`, one diagnosis attempt, and final `COMPLETED` state. Repeated continuation left events, diagnosis, timestamp, attempt count and completed observations unchanged.
+- Read-only local verification confirmed the 18 SQLite events match `events.jsonl` (7 launches, 7 observations), the C5/C6 boundary, workflow diagnosis digest, and report/summary/diagnosis agreement. Reviewed release copies and recovery details are in `examples/live-recovery/`; the source/release artifact hashes and formatting distinctions are documented there. Existing `examples/live-investigation/` was preserved. Host-reported durations: 3587 ms to termination, 6908 ms recovery, 2328 ms repeated continuation, 12995 ms harness duration; host separately reported 14032 ms terminal wall time.
+- Omega emitted `OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT` on the host. Application-owned SQLite/JSONL records and saved artifacts supported this tested recovery, but there is no universal exactly-once guarantee. The fixture is trusted synthetic `double.mjs`; Scout/Investigator are scripted; live model diagnosis remains a hypothesis. The temporary harness is retained as a reproducible verification utility.
+
+
+## Final live recovery verification attempt
+
+- Checkout: `atharva/live-recovery` at `b93de5e6ecfa0096414f38d261dfdd537f9a2492`, matching `origin/release/v0.1`; required ancestor `42fab0fc239aaf7d8506e074c68e331f9715d41c` is present. Worktree was clean before this documentation update.
+- Baseline run here: `pnpm typecheck` exited 0; `pnpm test` exited 0 with 46 passed and 0 failed, including the direct-Node integrated SIGKILL recovery test.
+- Live Ollama check: `ollama list` exited 1 with `could not connect to ollama server, run 'ollama serve' to start it`. No live model availability was established. In accordance with the task, no offline substitute was used, and no new fixture, run, or release evidence was created. No files in `examples/` or existing run evidence were changed.
+- Live post-recovery inference, copied evidence artifacts, repeated live continuation, and release recommendation remain unverified. This is an execution-environment blocker, not a passing live verification. Omega's tool-journal warning/limitation remains as documented below; no exactly-once claim is made.
+
+
 ## Starting point
 
 The inspected branch was `smit/orchestration` at `c2fb134` with an existing package-name edit. The original `test:nox` selects only the investigation suite. The two original suites contain 28 cases by inspection; this is not a passing test result. The earlier audit's typecheck predates these edits.

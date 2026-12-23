@@ -1,0 +1,41 @@
+{
+  "status": "diagnosed",
+  "schemaVersion": "nox-diagnosis/v1",
+  "promptVersion": "nox-diagnosis-prompt/v1",
+  "evidenceFingerprint": "bc9bb87bbed5a76677dd79d111d514a030ba1e52e1471cc8ccf22a407e39b99f",
+  "contentDigest": "d8725772353384952d8a0841582672de1f872a9c7b6eb3fe7fe180490ddb3ec7",
+  "inference": "live",
+  "runId": "live_recovery_6a82721d-f372-43b8-b5de-0da9a159cc1b",
+  "lastGood": "8817070143b36d862932da0395fd4093925960e5",
+  "firstBad": "a7391659a8f2a7d013c5e8a537e50984e1fe5710",
+  "expectedBehavior": "double(4) should return 8.",
+  "observedBehavior": "lastGood passed the probe; firstBad produced: double(4): expected 8 got 12",
+  "providerId": "ollama/qwen2.5-coder:3b",
+  "modelId": "ollama/qwen2.5-coder:3b",
+  "generatedAt": "2026-12-23T18:49:03.892Z",
+  "rootCauseHypothesis": "The change from multiplying by 2 to multiplying by 3 in the `double` function resulted in the observed behavior of returning 12 instead of 8.",
+  "supportingEvidenceIds": [
+    "OBS-FIRST-BAD",
+    "DIFF-01"
+  ],
+  "repairRecommendation": "Revert the change that introduced the multiplication by 3 in the `double` function to its previous state of multiplying by 2.",
+  "decision": "repair",
+  "diff": "diff --git a/double.mjs b/double.mjs\nindex b4424a8..25dd437 100644\n--- a/double.mjs\n+++ b/double.mjs\n@@ -1 +1 @@\n-export const double = n => n * 2;\n+export const double = n => n * 3;",
+  "evidence": [
+    {
+      "id": "OBS-LAST-GOOD",
+      "kind": "observation",
+      "summary": "Verified probe passed on the measured lastGood commit."
+    },
+    {
+      "id": "OBS-FIRST-BAD",
+      "kind": "observation",
+      "summary": "Verified probe failed on the measured firstBad commit: double(4): expected 8 got 12"
+    },
+    {
+      "id": "DIFF-01",
+      "kind": "diff-hunk",
+      "summary": "@@ -1 +1 @@\n-export const double = n => n * 2;\n+export const double = n => n * 3;"
+    }
+  ]
+}
