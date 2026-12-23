@@ -11,7 +11,9 @@ try {
   } else if (command === 'run' && id && args.length === 3) {
     const { orchestrate } = await import('./orchestrator.js');
     const [repo, good, bad] = args;
-    const result = await orchestrate(id, { repo, good, bad });
+    const result = await orchestrate(id, { repo, good, bad }, {
+      pauseAfterMidpoint: process.env.NOX_PAUSE_AFTER_MIDPOINT === '1'
+    });
     console.log(id, result.state);
     if (result.state === 'FAILED') process.exitCode = 1;
   } else if (id && !args.length && ['continue', 'retry-diagnosis', 'report'].includes(command)) {

@@ -16,6 +16,7 @@ type Options = {
   env?: Record<string, string | undefined>;
   now?: () => Date;
   retryDiagnosis?: boolean;
+  pauseAfterMidpoint?: boolean;
   onStage?: (stage: string) => void;
 };
 const maxAttempts = 3;
@@ -66,7 +67,7 @@ export async function orchestrate(id: string, input?: Input, options: Options = 
       transition('INVESTIGATING');
       const resume = existsSync(store.dir);
       if (resume) record('investigation_resumed');
-      state.verdict = await investigate(id, resume ? undefined : state.input, root);
+      state.verdict = await investigate(id, resume ? undefined : state.input, root, options.pauseAfterMidpoint);
       state.diagnosis = { status: state.verdict.status === 'supported' ? 'pending' : 'skipped' };
       transition('INVESTIGATED');
     }

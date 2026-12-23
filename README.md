@@ -95,15 +95,27 @@ Use only trusted clean synthetic repositories with trusted local Git configurati
 
 Chosen API: Node `DatabaseSync`, synchronous SQLite autocommit (`journal.sqlite`, checkpoint and event in one insert) and `BEGIN IMMEDIATE` on separate `owner.sqlite` for process exclusion. This adapts [cookbook 39](https://github.com/future-agi/omega/blob/v1.0.1/examples/cookbook/39-crash-safe-workflow/index.mjs)'s save-before-advance pattern to dynamic midpoint choices instead of a fixed workflow graph. [Cookbook 41](https://github.com/future-agi/omega/blob/v1.0.1/examples/cookbook/41-nightly-scheduled-agent/index.mjs)'s scheduler and worker are deliberately excluded. Resume rechecks pins, repairs partial JSONL tails from the journal, regenerates the report and reconciles observations before launching work. A launch without a saved result records interruption and retries that read-only slot once; another interruption stops inconclusive.
 
-### Manual SIGKILL drill (after predictions)
+### Integrated SIGKILL drill (offline, disposable)
+
+```bash
+env -u NOX_OLLAMA_MODEL pnpm exec tsx --test scripts/recovery.test.ts
+```
+
+The test runner starts Node directly with the resolved `tsx` loader and the real `scripts/nox.ts run` entry point, in a temporary working directory with a fresh nine-commit fixture. Only that child gets `NOX_PAUSE_AFTER_MIDPOINT=1`. This opt-in pauses for up to 60 seconds **after** the fifth observation is saved. The parent waits for the readiness line, checks its PID against the owned child and checks the evidence and locks before sending `SIGKILL`. Do not signal a pnpm launcher: the Node workflow can keep running.
+
+The test awaits the exit signal, checks both ownership locks are released, then runs `node --import tsx scripts/nox.ts continue <id>` twice using the same isolated paths. Expect `INVESTIGATING` with five observations, then `DEGRADED` with seven, a C5/C6 boundary and unavailable diagnosis. The second continuation must not add work. Diagnostics show full launch SHAs and slots from the journal cross-checked with JSONL. Group by **sha and slot**, not attempt or the search bounds. The test cleans up its temporary files. `pnpm test` includes this drill; `pnpm test:orchestration` runs the separate in-process suite.
+
+Omega may warn `OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT`: a graph checkpoint does not journal individual tool effects. Nox reuses saved probe results, but a probe without a committed observation or inference without a saved response may repeat.
+
+### Manual investigation-only SIGKILL drill (after predictions)
 
 ```bash
 NOX_PAUSE_AFTER_MIDPOINT=1 pnpm nox start drill /ABSOLUTE/FIXTURE GOOD_SHA BAD_SHA
 # In another terminal during the 60-second pause, use the printed Node PID, not pnpm:
 kill -KILL PRINTED_PID
-jq -r 'select(.kind=="launch") | [.sha,.slot,.attempt] | @tsv' runs/drill/events.jsonl | sort | uniq -c
+jq -r 'select(.kind=="launch") | [.sha,.slot] | @tsv' runs/drill/events.jsonl | sort | uniq -c
 pnpm nox resume drill
-jq -r 'select(.kind=="launch") | [.sha,.slot,.attempt] | @tsv' runs/drill/events.jsonl | sort | uniq -c
+jq -r 'select(.kind=="launch") | [.sha,.slot] | @tsv' runs/drill/events.jsonl | sort | uniq -c
 ```
 
 Compare with `observed` rows and an uninterrupted ID. Expected: five launches before the kill, seven total after resume, commit 5 measured only once. Launch rows count intents, not proof of child execution if killed between intent and spawn. These are expectations, not run evidence.
