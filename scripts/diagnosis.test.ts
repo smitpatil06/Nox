@@ -142,6 +142,75 @@ test('provider timeout is bounded and returned as a controlled failure', async t
   if (result.status === 'failed') assert.equal(result.reason, 'provider-timeout');
 });
 
+test('configured diagnosis timeout aligns provider idle and total limits with the application guard', async t => {
+  const value = await completed(t);
+  let captured: { timeoutMs?: number; totalTimeoutMs?: number } | undefined;
+  const result = await diagnoseRun('job', {
+    root: value.root,
+    env: { NOX_OLLAMA_MODEL: 'test-model', NOX_DIAGNOSIS_TIMEOUT_MS: '200' },
+    ollamaProviderFactory: options => {
+      captured = options;
+      return provider(async () => {
+        await new Promise(resolve => setTimeout(resolve, 40));
+        return validModelReply;
+      }, 'configured-test-provider', options.model);
+    },
+  });
+  assert.deepEqual({ timeoutMs: captured?.timeoutMs, totalTimeoutMs: captured?.totalTimeoutMs },
+    { timeoutMs: 200, totalTimeoutMs: 200 });
+  assert.equal(result.status, 'diagnosed');
+});
+
+test('local inference default timeout is 120 seconds', async t => {
+  const value = await completed(t);
+  let captured: { timeoutMs?: number; totalTimeoutMs?: number } | undefined;
+  const result = await diagnoseRun('job', {
+    root: value.root,
+    env: { NOX_OLLAMA_MODEL: 'test-model' },
+    ollamaProviderFactory: options => {
+      captured = options;
+      return provider(validModelReply, 'default-timeout-provider', options.model);
+    },
+  });
+  assert.deepEqual({ timeoutMs: captured?.timeoutMs, totalTimeoutMs: captured?.totalTimeoutMs },
+    { timeoutMs: 120_000, totalTimeoutMs: 120_000 });
+  assert.equal(result.status, 'diagnosed');
+});
+
+test('invalid diagnosis timeout values are rejected and release the owner lock', async t => {
+  const value = await completed(t);
+  let calls = 0;
+  const model = provider(async () => { calls++; return validModelReply; });
+  for (const timeoutMs of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 600_001]) {
+    await assert.rejects(diagnoseRun('job', { root: value.root, provider: model, timeoutMs }),
+      error => assertDiagnosisError(error, 'invalid-timeout'));
+    const owner = new DatabaseSync(join(value.dir, 'owner.sqlite'));
+    owner.exec('BEGIN IMMEDIATE');
+    owner.close();
+  }
+  await assert.rejects(diagnoseRun('job', {
+    root: value.root,
+    provider: model,
+    env: { NOX_DIAGNOSIS_TIMEOUT_MS: '12seconds' },
+  }), error => assertDiagnosisError(error, 'invalid-timeout'));
+  assert.equal(calls, 0);
+});
+
+test('Omega timeout exceptions are classified separately and release the owner lock', async t => {
+  const value = await completed(t);
+  const model: ModelProvider = {
+    id: 'omega-timeout-test-provider',
+    supports: ['text'],
+    async generate() { throw new DOMException('provider deadline expired', 'TimeoutError'); },
+  };
+  const result = await diagnoseRun('job', { root: value.root, provider: model });
+  assert.equal(result.status, 'failed');
+  if (result.status === 'failed') assert.equal(result.reason, 'provider-timeout');
+  const owner = new DatabaseSync(join(value.dir, 'owner.sqlite'));
+  owner.exec('BEGIN IMMEDIATE');
+  owner.close();
+});
+
 test('provider exception is returned without leaking provider error text', async t => {
   const value = await completed(t);
   const result = await diagnoseRun('job', {

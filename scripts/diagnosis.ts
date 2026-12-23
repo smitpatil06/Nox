@@ -78,9 +78,9 @@ const MAX_INPUT_BYTES = 24_576;
 const MAX_RESPONSE_BYTES = 12_288;
 const MAX_ARTIFACT_BYTES = 65_536;
 const MAX_FIELD_CHARS = 3_000;
-const DEFAULT_RUNTIME_TIMEOUT_MS = 50_000;
-const PROVIDER_TIMEOUT_MS = 30_000;
-const PROVIDER_TOTAL_TIMEOUT_MS = 45_000;
+const DEFAULT_DIAGNOSIS_TIMEOUT_MS = 120_000;
+const MAX_DIAGNOSIS_TIMEOUT_MS = 600_000;
+const APPLICATION_TIMEOUT_GRACE_MS = 5_000;
 const RUN_ID_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
 const DIAGNOSIS_FIELDS = [
   'rootCauseHypothesis', 'supportingEvidenceIds', 'repairRecommendation', 'decision',
@@ -269,6 +269,24 @@ function failed(runId: string, provider: ModelProvider, inference: 'live' | 'inj
   return { status: 'failed', runId, inference, providerId: provider.id, reason, generatedAt: now().toISOString() };
 }
 
+function resolveDiagnosisTimeout(options: DiagnosisOptions, env: Readonly<Record<string, string | undefined>>): number {
+  const configured = options.timeoutMs ?? env.NOX_DIAGNOSIS_TIMEOUT_MS;
+  if (configured === undefined) return DEFAULT_DIAGNOSIS_TIMEOUT_MS;
+  const timeoutMs = typeof configured === 'number'
+    ? configured
+    : /^\d+$/.test(configured) ? Number(configured) : Number.NaN;
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > MAX_DIAGNOSIS_TIMEOUT_MS)
+    throw new DiagnosisError('invalid-timeout');
+  return timeoutMs;
+}
+
+function providerFailureReason(error: unknown): string {
+  if (error instanceof DiagnosisError) return error.code;
+  if (typeof error === 'object' && error !== null && 'name' in error &&
+      (error.name === 'TimeoutError' || error.name === 'ModelProviderOperationDeadlineError')) return 'provider-timeout';
+  return 'provider-error';
+}
+
 function successfulDiagnosisExists(dir: string): boolean {
   const path = join(dir, 'diagnosis.json');
   try {
@@ -407,15 +425,15 @@ async function invoke(provider: ModelProvider, input: string, timeoutMs: number)
   }
 }
 
-function liveProvider(env: Readonly<Record<string, string | undefined>>,
+function liveProvider(env: Readonly<Record<string, string | undefined>>, timeoutMs: number,
   factory: DiagnosisOptions['ollamaProviderFactory'] = createOllamaChatProvider): ModelProvider | undefined {
   const model = env.NOX_OLLAMA_MODEL?.trim();
   if (!model) return undefined;
   return factory({
     model,
     format: 'json',
-    timeoutMs: PROVIDER_TIMEOUT_MS,
-    totalTimeoutMs: PROVIDER_TOTAL_TIMEOUT_MS,
+    timeoutMs,
+    totalTimeoutMs: timeoutMs,
   });
 }
 
@@ -433,7 +451,9 @@ export async function diagnoseRun(runId: string, options: DiagnosisOptions = {})
     const diff = verifiedDiff(state.pins.repo, lastGood, firstBad);
     const evidence = buildEvidence(state, diff);
     const existingSuccess = successfulDiagnosisExists(dir);
-    const provider = options.provider ?? liveProvider(options.env ?? process.env, options.ollamaProviderFactory);
+    const env = options.env ?? process.env;
+    const diagnosisTimeoutMs = resolveDiagnosisTimeout(options, env);
+    const provider = options.provider ?? liveProvider(env, diagnosisTimeoutMs, options.ollamaProviderFactory);
     if (!provider) {
       const attempt = unavailable(runId, 'NOX_OLLAMA_MODEL is required for live diagnosis.', now);
       if (!existingSuccess) atomicWrite(dir, attempt);
@@ -460,10 +480,10 @@ export async function diagnoseRun(runId: string, options: DiagnosisOptions = {})
     if (Buffer.byteLength(payload, 'utf8') > MAX_INPUT_BYTES) throw new DiagnosisError('model-input-too-large');
     let model: ModelDiagnosis;
     try {
-      model = parseModelDiagnosis(await invoke(provider, payload, options.timeoutMs ?? DEFAULT_RUNTIME_TIMEOUT_MS),
+      model = parseModelDiagnosis(await invoke(provider, payload, diagnosisTimeoutMs + APPLICATION_TIMEOUT_GRACE_MS),
         new Set(evidence.map(item => item.id)));
     } catch (error) {
-      const reason = error instanceof DiagnosisError ? error.code : 'provider-error';
+      const reason = providerFailureReason(error);
       const attempt = failed(runId, provider, inference, reason, now);
       if (!existingSuccess) atomicWrite(dir, attempt);
       return { status: 'failed', reason, generatedAt: attempt.generatedAt,
