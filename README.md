@@ -1,5 +1,75 @@
 # Nox
 
+## v0.1 — one durable investigation through diagnosis and reporting
+
+Use Linux, Git, Node 22.13+ with unflagged `node:sqlite`, and pnpm. From the project root:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm fixture
+# Set these three values from the fixture output. Keep that repository for resume/report.
+REPO=/absolute/path/to/fixture
+GOOD=replace_with_full_good_sha
+BAD=replace_with_full_bad_sha
+```
+
+### Offline (no inference)
+
+```bash
+env -u NOX_OLLAMA_MODEL pnpm nox run local01 "$REPO" "$GOOD" "$BAD"
+pnpm nox report local01
+```
+
+On a supported boundary with no model configured, expect `DEGRADED` and a partial report, not a fake diagnosis. Scout and Investigator are scripted Omega agents. The probe really executes. Automated tests inject a diagnosis provider and label its results `offline-test`; there is no fallback model in the live CLI.
+
+### Live local diagnosis
+
+Start Ollama separately on the execution host and ensure the model is installed. Check the local model list, then **choose one**: retry the offline run's missing diagnosis or start a fresh investigation with a fresh ID.
+
+```bash
+ollama list
+export NOX_OLLAMA_MODEL=qwen2.5-coder:3b
+pnpm nox retry-diagnosis local01
+# Alternative for a new investigation:
+pnpm nox run live01 "$REPO" "$GOOD" "$BAD"
+```
+
+Only a supported verdict can reach Ollama. A validated, matching artifact is `cached-live`, not a fresh call. `fresh-live` identifies a newly returned live diagnosis. An invalid response is not a diagnosis. The recommendation is advisory; no repair runs. Model and diff evidence in `diagnosis.json` is private.
+
+### Recovery and state ownership
+
+`run` reserves the supplied ID (1–64 ASCII letters, digits, `_` or `-`). Always use the same working directory. A different ID means different work; v0.1 does not deduplicate across IDs. A second owner or duplicate start is refused. For an interrupted managed run, re-export the same model configuration and use:
+
+```bash
+pnpm nox continue live01
+pnpm nox report live01
+cat runs/live01/morning-report.md
+cat runs/live01/summary.json
+```
+
+`continue` resumes an interrupted graph, or regenerates a terminal report without new inference. `retry-diagnosis` explicitly reopens a provider-degraded result, not an invalid finding. Three provider-error/timeout attempts are allowed per cycle. Missing configuration returns immediately. Existing `start` and `resume` are investigation-only; do not use them to advance managed workflows. For a deterministic interruption demonstration without a real provider, run `pnpm test:orchestration` (interruptions before diagnosis and after artifact persistence). The separate SIGKILL drill below exercises probe-level recovery.
+
+- `runs/.workflows/<id>.json`: private atomic session state, fingerprint, transition history, retry budget and latest Omega `AgentWorkflowRunner` checkpoint. The sibling SQLite file holds only the workflow ownership lock. Omega tools invoke local operations, not model-selected commands.
+- `runs/<id>/journal.sqlite`: source of truth for probe observations, pending attempts and the verdict. The outer workflow records the returned verdict to route recovery without probing again. `owner.sqlite` serializes individual operations.
+- `runs/<id>/diagnosis.json`: diagnosis-owned atomic artifact and cache. The workflow ties accepted model content to its digest; an older preserved success is not presented as the current failed attempt.
+- `morning-report.md` and `summary.json`: regenerable projections of saved results, timestamps, investigation events and recovery history. Elapsed wall time includes interruptions, not proof of active inference. Observations, not launch intents, count as confirmed probe executions.
+
+Keep repository HEAD, checkout cleanliness, probe, environment and run files intact. Changed pins block recovery and report regeneration. A process killed before an inference response is saved can require another call; this is not exactly-once delivery. Restart is manual. The target is still the trusted synthetic fixture described below, not a generic code runner. No scheduler, monitoring, repair, dashboard, or six-hour activity claim is included.
+
+### Tests
+
+```bash
+pnpm typecheck
+pnpm test:nox
+pnpm exec tsx --test scripts/diagnosis.test.ts
+pnpm test:orchestration
+pnpm test
+```
+
+`pnpm test` selects all `scripts/*.test.ts`. Tests do not establish live inference. See `BUILD_LOG.md` for implementation scope and verification status.
+
+AI disclosure: Tirion assisted with the v0.1 orchestration design, implementation, test authoring and documentation. Existing investigation and diagnosis contributions are retained.
+
 ## Slice 1: synthetic local regression investigation
 
 Use pnpm (installed 11.22.0), Linux, Git and Node with unflagged `node:sqlite` (22.13+; installed 26.13.0). After prediction review, from this checkout:

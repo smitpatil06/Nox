@@ -1,11 +1,13 @@
 {
-  "name": "my-night-shift",
+  "name": "Nox",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "tsx quickstart.ts",
     "nox": "tsx scripts/nox.ts",
     "fixture": "tsx scripts/fixture.ts",
+    "test": "tsx --test scripts/*.test.ts",
+    "test:orchestration": "tsx --test scripts/orchestration.test.ts",
     "test:nox": "tsx --test scripts/nox.test.ts",
     "typecheck": "tsc --noEmit",
     "validate": "omega validate --spec omega.agent.json --json",
